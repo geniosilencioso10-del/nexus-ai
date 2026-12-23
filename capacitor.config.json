@@ -1,0 +1,12 @@
+{
+  "appId": "com.nexusai.app",
+  "appName": "Nexus AI",
+  "webDir": "public",
+  "server": {
+    "url": "https://COLOCA-O-URL-DO-TEU-REPL-AQUI",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
