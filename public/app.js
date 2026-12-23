@@ -4,7 +4,36 @@ function save(){localStorage.setItem("nx_chats",JSON.stringify(S.chats));drawHis
 function chat(){return S.chats.find(x=>x.id===S.id)}
 function newChat(){const c={id:crypto.randomUUID(),title:"Nova conversa",messages:[]};S.chats.unshift(c);S.id=c.id;save();draw();$("#welcome").style.display="block"}
 function drawHistory(){$("#history").innerHTML="";S.chats.slice(0,20).forEach(c=>{const b=document.createElement("button");b.textContent=c.title;b.onclick=()=>{S.id=c.id;draw();$("#welcome").style.display=c.messages.length?"none":"block";view("chat")};$("#history").append(b)})}
-function draw(){const el=$("#messages");el.innerHTML="";(chat()?.messages||[]).forEach(m=>{const row=document.createElement("div");row.className="msg "+m.role;const b=document.createElement("div");b.className="bubble";b.textContent=m.content;if(m.image){const im=document.createElement("img");im.src=m.image;b.append(document.createElement("br"),im)}if(m.role==="assistant"){const mark=document.createElement("div");mark.className="mark";mark.textContent="N";row.append(mark,b)}else row.append(b);el.append(row)});el.scrollTop=el.scrollHeight}
+function escapeHTML(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function inlineMarkdown(value){
+ let s=escapeHTML(value);
+ s=s.replace(/`([^`]+)`/g,"<code>$1</code>");
+ s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+ s=s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>");
+ s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/(^|[^_])_([^_\n]+)_/g,"$1<em>$2</em>");
+ return s;
+}
+function renderMarkdown(value){
+ const lines=String(value??"").replace(/\r/g,"").split("\n");let out=[],paragraph=[],listType="",inCode=false,code=[];
+ const flushParagraph=()=>{if(paragraph.length){out.push("<p>"+paragraph.map(inlineMarkdown).join("<br>")+"</p>");paragraph=[]}};
+ const closeList=()=>{if(listType){out.push(`</${listType}>`);listType=""}};
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],trim=line.trim();
+  if(trim.startsWith("```")){flushParagraph();closeList();if(inCode){out.push("<pre><code>"+escapeHTML(code.join("\n"))+"</code></pre>");code=[];inCode=false}else inCode=true;continue}
+  if(inCode){code.push(line);continue}
+  if(!trim){flushParagraph();closeList();continue}
+  if(/^\s*([-*_])\1\1+\s*$/.test(line)){flushParagraph();closeList();out.push("<hr>");continue}
+  const heading=trim.match(/^(#{1,4})\s+(.+)$/);
+  if(heading){flushParagraph();closeList();const level=heading[1].length;out.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);continue}
+  if(trim.startsWith(">")){flushParagraph();closeList();out.push("<blockquote>"+inlineMarkdown(trim.replace(/^>\s?/,""))+"</blockquote>");continue}
+  const ul=trim.match(/^[-*+]\s+(.+)$/),ol=trim.match(/^\d+[.)]\s+(.+)$/);
+  if(ul||ol){flushParagraph();const type=ul?"ul":"ol";if(listType!==type){closeList();out.push(`<${type}>`);listType=type}out.push("<li>"+inlineMarkdown((ul||ol)[1])+"</li>");continue}
+  closeList();paragraph.push(trim);
+ }
+ flushParagraph();closeList();if(inCode)out.push("<pre><code>"+escapeHTML(code.join("\n"))+"</code></pre>");
+ return out.join("");
+}
+function draw(){const el=$("#messages");el.innerHTML="";(chat()?.messages||[]).forEach(m=>{const row=document.createElement("div");row.className="msg "+m.role;const b=document.createElement("div");b.className="bubble";if(m.role==="assistant")b.innerHTML=renderMarkdown(m.content);else b.textContent=m.content;if(m.image){const im=document.createElement("img");im.src=m.image;b.append(document.createElement("br"),im)}if(m.role==="assistant"){const mark=document.createElement("div");mark.className="mark";mark.textContent="N";row.append(mark,b)}else row.append(b);el.append(row)});el.scrollTop=el.scrollHeight}
 function add(role,content,image){const c=chat();c.messages.push({role,content,image});if(c.messages.length===1)c.title=(content||"Imagem").slice(0,36);save();draw()}
 function view(v){["chat","library","links","create"].forEach(x=>$("#"+x+"View").classList.toggle("active",x===v));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===v));$("#heading").textContent=({chat:"Assistente",library:"Biblioteca",links:"Analisar links",create:"Criar imagem"})[v];$("#sidebar").classList.remove("open")}
 document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>view(b.dataset.view));
