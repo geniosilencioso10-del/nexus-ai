@@ -4,36 +4,56 @@ function save(){localStorage.setItem("nx_chats",JSON.stringify(S.chats));drawHis
 function chat(){return S.chats.find(x=>x.id===S.id)}
 function newChat(){const c={id:crypto.randomUUID(),title:"Nova conversa",messages:[]};S.chats.unshift(c);S.id=c.id;save();draw();$("#welcome").style.display="block"}
 function drawHistory(){$("#history").innerHTML="";S.chats.slice(0,20).forEach(c=>{const b=document.createElement("button");b.textContent=c.title;b.onclick=()=>{S.id=c.id;draw();$("#welcome").style.display=c.messages.length?"none":"block";view("chat")};$("#history").append(b)})}
-function escapeHTML(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function escapeHTML(value){
+ return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
 function inlineMarkdown(value){
  let s=escapeHTML(value);
  s=s.replace(/`([^`]+)`/g,"<code>$1</code>");
  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
- s=s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>");
- s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/(^|[^_])_([^_\n]+)_/g,"$1<em>$2</em>");
+ s=s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+ s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
  return s;
 }
 function renderMarkdown(value){
- const lines=String(value??"").replace(/\r/g,"").split("\n");let out=[],paragraph=[],listType="",inCode=false,code=[];
- const flushParagraph=()=>{if(paragraph.length){out.push("<p>"+paragraph.map(inlineMarkdown).join("<br>")+"</p>");paragraph=[]}};
- const closeList=()=>{if(listType){out.push(`</${listType}>`);listType=""}};
- for(let i=0;i<lines.length;i++){
-  const line=lines[i],trim=line.trim();
-  if(trim.startsWith("```")){flushParagraph();closeList();if(inCode){out.push("<pre><code>"+escapeHTML(code.join("\n"))+"</code></pre>");code=[];inCode=false}else inCode=true;continue}
-  if(inCode){code.push(line);continue}
-  if(!trim){flushParagraph();closeList();continue}
-  if(/^\s*([-*_])\1\1+\s*$/.test(line)){flushParagraph();closeList();out.push("<hr>");continue}
-  const heading=trim.match(/^(#{1,4})\s+(.+)$/);
-  if(heading){flushParagraph();closeList();const level=heading[1].length;out.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);continue}
-  if(trim.startsWith(">")){flushParagraph();closeList();out.push("<blockquote>"+inlineMarkdown(trim.replace(/^>\s?/,""))+"</blockquote>");continue}
-  const ul=trim.match(/^[-*+]\s+(.+)$/),ol=trim.match(/^\d+[.)]\s+(.+)$/);
-  if(ul||ol){flushParagraph();const type=ul?"ul":"ol";if(listType!==type){closeList();out.push(`<${type}>`);listType=type}out.push("<li>"+inlineMarkdown((ul||ol)[1])+"</li>");continue}
-  closeList();paragraph.push(trim);
+ const source=String(value??"");
+ if(!source.trim()) return "<p>A resposta veio vazia. Tenta enviar a pergunta novamente.</p>";
+ const lines=source.replace(/\r\n?/g,"\n").split("\n");
+ const html=[];
+ let paragraph=[], list=null, codeMode=false, codeLines=[];
+ const flushParagraph=()=>{
+  if(paragraph.length){html.push("<p>"+paragraph.map(inlineMarkdown).join("<br>")+"</p>");paragraph=[];}
+ };
+ const closeList=()=>{if(list){html.push("</"+list+">");list=null;}};
+ for(const raw of lines){
+  const line=raw.trim();
+  if(line.startsWith("```")){
+   flushParagraph(); closeList();
+   if(codeMode){html.push("<pre><code>"+escapeHTML(codeLines.join("\n"))+"</code></pre>");codeLines=[];codeMode=false;}
+   else codeMode=true;
+   continue;
+  }
+  if(codeMode){codeLines.push(raw);continue;}
+  if(!line){flushParagraph();closeList();continue;}
+  const h=line.match(/^(#{1,4})\s+(.+)$/);
+  if(h){flushParagraph();closeList();const n=h[1].length;html.push("<h"+n+">"+inlineMarkdown(h[2])+"</h"+n+">");continue;}
+  if(/^([-*_])\1\1+\s*$/.test(line)){flushParagraph();closeList();html.push("<hr>");continue;}
+  if(line.startsWith(">")){flushParagraph();closeList();html.push("<blockquote>"+inlineMarkdown(line.replace(/^>\s?/,""))+"</blockquote>");continue;}
+  const u=line.match(/^[-*+]\s+(.+)$/);
+  const o=line.match(/^\d+[.)]\s+(.+)$/);
+  if(u||o){
+   flushParagraph();const wanted=u?"ul":"ol";
+   if(list!==wanted){closeList();html.push("<"+wanted+">");list=wanted;}
+   html.push("<li>"+inlineMarkdown((u||o)[1])+"</li>");
+   continue;
+  }
+  closeList();paragraph.push(line);
  }
- flushParagraph();closeList();if(inCode)out.push("<pre><code>"+escapeHTML(code.join("\n"))+"</code></pre>");
- return out.join("");
+ flushParagraph();closeList();
+ if(codeMode)html.push("<pre><code>"+escapeHTML(codeLines.join("\n"))+"</code></pre>");
+ return html.join("") || "<p>Não foi possível apresentar esta resposta.</p>";
 }
-function draw(){const el=$("#messages");el.innerHTML="";(chat()?.messages||[]).forEach(m=>{const row=document.createElement("div");row.className="msg "+m.role;const b=document.createElement("div");b.className="bubble";if(m.role==="assistant")b.innerHTML=renderMarkdown(m.content);else b.textContent=m.content;if(m.image){const im=document.createElement("img");im.src=m.image;b.append(document.createElement("br"),im)}if(m.role==="assistant"){const mark=document.createElement("div");mark.className="mark";mark.textContent="N";row.append(mark,b)}else row.append(b);el.append(row)});el.scrollTop=el.scrollHeight}
+function draw(){const el=$("#messages");el.innerHTML="";(chat()?.messages||[]).forEach(m=>{const row=document.createElement("div");row.className="msg "+m.role;const b=document.createElement("div");b.className="bubble";if(m.role==="assistant"){try{b.innerHTML=renderMarkdown(m.content)}catch(err){b.textContent=String(m.content??"Não foi possível apresentar a resposta.")}}else b.textContent=String(m.content??"");if(m.image){const im=document.createElement("img");im.src=m.image;b.append(document.createElement("br"),im)}if(m.role==="assistant"){const mark=document.createElement("div");mark.className="mark";mark.textContent="N";row.append(mark,b)}else row.append(b);el.append(row)});el.scrollTop=el.scrollHeight}
 function add(role,content,image){const c=chat();c.messages.push({role,content,image});if(c.messages.length===1)c.title=(content||"Imagem").slice(0,36);save();draw()}
 function view(v){["chat","library","links","create"].forEach(x=>$("#"+x+"View").classList.toggle("active",x===v));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===v));$("#heading").textContent=({chat:"Assistente",library:"Biblioteca",links:"Analisar links",create:"Criar imagem"})[v];$("#sidebar").classList.remove("open")}
 document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>view(b.dataset.view));
@@ -60,7 +80,7 @@ function renderDocs(){$("#docs").innerHTML=S.docs.map((d,i)=>`<div>▤ ${esc(d.n
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("#memory").value=S.memory;$("#saveMemory").onclick=()=>{S.memory=$("#memory").value;localStorage.setItem("nx_memory",S.memory);alert("Memória guardada neste dispositivo.")};renderDocs();
 $("#readLink").onclick=async()=>{const out=$("#linkOutput");out.textContent="A analisar página…";try{const r=await fetch("/api/analyze-link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:$("#url").value})}),d=await r.json();if(!r.ok)throw Error(d.error);view("chat");if(!S.id)newChat();$("#welcome").style.display="none";$("#prompt").value=`Analisa esta página. Resume os pontos principais, identifica informações importantes e responde em português.\nTítulo: ${d.title}\nURL: ${d.url}\nDescrição: ${d.description}\nConteúdo:\n${d.text}`;send()}catch(e){out.textContent=e.message}};
-$("#searchWeb").onclick=async()=>{const out=$("#searchOutput");out.textContent="A pesquisar…";try{const r=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:$("#query").value})}),d=await r.json();if(!r.ok)throw Error(d.error);out.textContent=(d.answer+"\n\n"+d.results.map(x=>x.title+"\n"+x.url+"\n"+x.content).join("\n\n"));}catch(e){out.textContent=e.message}};
+$("#searchWeb").onclick=async()=>{const out=$("#searchOutput");out.textContent="A pesquisar…";try{const r=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:$("#query").value})}),d=await r.json();if(!r.ok)throw Error(d.error);out.innerHTML=renderMarkdown((d.answer||"")+(d.results?.length?"\n\n## Fontes consultadas\n\n"+d.results.map((x,i)=>`${i+1}. **${x.title||"Fonte"}**\n   ${x.url||""}\n   ${x.content||""}`).join("\n\n"):""));}catch(e){out.textContent=e.message}};
 $("#generate").onclick=async()=>{const out=$("#imageOutput");out.textContent="A enviar pedido…";try{const r=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:$("#imagePrompt").value})}),d=await r.json();if(!r.ok)throw Error(d.error);out.innerHTML=`<a href="${esc(d.url)}" target="_blank" rel="noopener">Abrir imagem gerada</a><br><img src="${esc(d.url)}" alt="Imagem gerada">`}catch(e){out.textContent=e.message}};
 $("#voice").onclick=async()=>{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("Gravação não suportada neste navegador.");return}if(S.recorder){S.recorder.stop();return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];const rec=new MediaRecorder(stream);S.recorder=rec;rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());S.recorder=null;const fd=new FormData();fd.append("audio",new Blob(chunks,{type:rec.mimeType}),"voice.webm");try{const r=await fetch("/api/transcribe",{method:"POST",body:fd}),d=await r.json();if(!r.ok)throw Error(d.error);$("#prompt").value+=($("#prompt").value?" ":"")+d.text}catch(e){alert(e.message)}};rec.start();$("#voice").textContent="■";setTimeout(()=>{if(S.recorder){S.recorder.stop();$("#voice").textContent="🎙"}},60000)}catch(e){alert("Não foi possível aceder ao microfone: "+e.message)}};
 fetch("/api/health").then(r=>r.json()).then(d=>{$("#status").textContent=d.ok?"Sistema online":"Sistema indisponível";$(".sidebar-foot i").classList.toggle("ok",!!d.ok)}).catch(()=>$("#status").textContent="Servidor indisponível");
