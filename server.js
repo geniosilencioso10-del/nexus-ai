@@ -17,7 +17,7 @@ app.use(express.static("public"));
 app.use("/api/",rateLimit({windowMs:60_000,limit:45,standardHeaders:true,legacyHeaders:false}));
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:12*1024*1024,files:1}});
 
-const GEMINI_MODEL=process.env.GEMINI_DEFAULT_MODEL||"gemini-2.0-flash";
+const GEMINI_MODEL=process.env.GEMINI_DEFAULT_MODEL||"gemini-3.8-flash";
 app.get("/api/health",(_,r)=>r.json({ok:true,app:"Nexus AI",features:{search:!!process.env.TAVILY_API_KEY,images:!!process.env.IMAGE_API_KEY,voice:!!process.env.GROQ_API_KEY,documents:true}}));
 
 function config(){
