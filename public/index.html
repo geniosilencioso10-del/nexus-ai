@@ -5,7 +5,14 @@
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><div class="logo">N</div><div><b>Nexus AI</b><small>Inteligência para explorar</small></div></div>
 <button class="new" id="newChat">＋ Nova conversa</button><div class="navlabel">ESPAÇO</div>
 <button class="nav active" data-view="chat">◉ <span>Assistente</span></button><button class="nav" data-view="library">▤ <span>Biblioteca</span></button><button class="nav" data-view="links">↗ <span>Analisar links</span></button><button class="nav" data-view="create">✧ <span>Criar imagem</span></button>
-<div class="navlabel">HISTÓRICO</div><div id="history" class="history"></div><div class="sidebar-foot"><i></i><span id="status">A ligar…</span></div></aside>
+<div class="history-header">
+  <div class="navlabel">HISTÓRICO</div>
+  <button id="clearHistory" class="clear-history">
+    Limpar tudo
+  </button>
+</div>
+
+<div id="history" class="history"></div><div class="sidebar-foot"><i></i><span id="status">A ligar…</span></div></aside>
 <main class="main"><header class="top"><button class="menu" id="menu">☰</button><b id="heading">Assistente</b><div class="right"><button class="profile" aria-label="Nexus AI">N</button></div></header>
 <section class="view active" id="chatView"><div class="welcome" id="welcome"><div class="hero-logo">N</div><div class="overline">O TEU ESPAÇO DE INTELIGÊNCIA</div><h1>Ideias tornam-se<br><em>possibilidades.</em></h1><p>O que gostarias de descobrir, compreender ou criar hoje?</p><div class="cards"><button data-prompt="Ensina-me um assunto complexo de forma simples, com exemplos."><b>✳ Aprender</b><small>Explicações passo a passo</small></button><button data-prompt="Ajuda-me a planear e desenvolver um projeto completo."><b>⌘ Construir</b><small>Projetos e programação</small></button><button data-prompt="Analisa este tema, resume os factos e apresenta fontes quando disponíveis."><b>⌕ Investigar</b><small>Pesquisa e análise</small></button></div></div><div class="messages" id="messages"></div>
 <div class="composer-wrap"><div id="attached" class="attached"></div><div class="composer"><button class="tool" id="fileBtn" title="Anexar imagem ou documento">＋</button><input type="file" id="fileInput" accept="image/*,.pdf,.docx,.txt,.md,.csv" capture="environment" hidden><textarea id="prompt" rows="1" placeholder="Pergunta o que quiseres à Nexus…"></textarea><button class="tool" id="voice" title="Gravar áudio">🎙</button><button class="send" id="send">↑</button></div><div class="hint">A Nexus pode cometer erros. Verifica informações importantes.</div></div></section>
