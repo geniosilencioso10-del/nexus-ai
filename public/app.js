@@ -247,9 +247,11 @@ function newChat() {
   view("chat");
 }
 
-function drawHistory(){
-  $("#history").innerHTML="";
-  S.chats.slice(0,20).forEach(c=>{
+function drawHistory() {
+  const history = $("#history");
+  history.innerHTML = "";
+
+  S.chats.slice(0, 20).forEach(c => {
     const b = document.createElement("button");
     b.textContent = c.title;
     b.className = c.id === S.id ? "history-active" : "";
@@ -458,7 +460,7 @@ async function send(extra = "") {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        provider:"gemini",
+        provider: $("#provider").value,
         messages: msgs,
         memory: S.memory,
         knowledge
@@ -833,4 +835,3 @@ if (!S.chats.length) {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
-
