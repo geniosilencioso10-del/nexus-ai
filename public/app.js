@@ -848,23 +848,4 @@ if (!S.chats.length) {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
-// LIMPAR TODO O HISTÓRICO
 
-$("#clearHistory").onclick=()=>{
-
-  if(!confirm("Tens a certeza de que queres apagar todas as conversas? Esta ação não pode ser desfeita.")){
-    return;
-  }
-
-  S.chats=[];
-  S.id=null;
-
-  localStorage.removeItem("nx_chats");
-
-  save();
-  draw();
-
-  $("#welcome").style.display="block";
-  $("#prompt").value="";
-
-};
