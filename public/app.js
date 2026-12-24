@@ -460,7 +460,7 @@ async function send(extra = "") {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        provider: $("#provider").value,
+        provider: "gemini",
         messages: msgs,
         memory: S.memory,
         knowledge
