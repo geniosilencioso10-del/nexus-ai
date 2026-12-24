@@ -249,22 +249,7 @@ function newChat() {
 
 function drawHistory(){
   $("#history").innerHTML="";
-
-  S.chats.forEach(c=>{
-    const b=document.createElement("button");
-    b.textContent=c.title || "Nova conversa";
-    b.title=c.title || "Nova conversa";
-
-    b.onclick=()=>{
-      S.id=c.id;
-      draw();
-      $("#welcome").style.display=c.messages.length?"none":"block";
-      view("chat");
-    };
-
-    $("#history").append(b);
-  });
-}
+  S.chats.slice(0,20).forEach(c=>{
     const b = document.createElement("button");
     b.textContent = c.title;
     b.className = c.id === S.id ? "history-active" : "";
