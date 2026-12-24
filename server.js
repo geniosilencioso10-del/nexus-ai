@@ -238,9 +238,9 @@ ${String(knowledge).slice(0, 12000)}
     if (!response.ok) {
       console.error("Gemini chat error:", data.error?.message);
 
-      throw new Error(
-        geminiError(data, "Não foi possível obter uma resposta da Gemini.")
-      );
+     throw new Error(
+  "A Nexus AI não conseguiu responder neste momento. Tenta novamente."
+); 
     }
 
     const answer =
@@ -602,14 +602,14 @@ app.post("/api/image", async (req, res) => {
       const status = response.status;
 
       const message =
-        status === 429
-          ? "Limite de utilização da Gemini atingido. Tenta mais tarde."
-          : status === 403
-            ? "A Gemini recusou o pedido. Verifica as permissões e a disponibilidade do modelo."
-            : status === 404
-              ? "Modelo de geração de imagens não encontrado ou indisponível."
-              : geminiError(data, "Não foi possível gerar a imagem.");
-
+  status === 429
+    ? "A Nexus AI está temporariamente com muitas solicitações. Tenta novamente mais tarde."
+    : status === 403
+      ? "A Nexus AI não conseguiu concluir o pedido. Tenta novamente mais tarde."
+      : status === 404
+        ? "A funcionalidade de criação de imagens está temporariamente indisponível."
+        : "A Nexus AI encontrou um problema ao criar a imagem. Tenta novamente.";
+    
       return res.status(status === 429 ? 429 : 502).json({
         error: message,
         details: data.error?.status || null
