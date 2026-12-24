@@ -1266,3 +1266,21 @@ select {
     animation-duration: .01ms !important;
   }
 }
+
+/* HISTÓRICO COMPLETO E COM ROLAGEM */
+
+#history {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: 65vh;
+  min-height: 0;
+  flex: 1 1 auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+#history button {
+  flex-shrink: 0;
+  width: 100%;
+}
