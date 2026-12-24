@@ -247,11 +247,24 @@ function newChat() {
   view("chat");
 }
 
-function drawHistory() {
-  const history = $("#history");
-  history.innerHTML = "";
+function drawHistory(){
+  $("#history").innerHTML="";
 
-  S.chats.slice(0, 20).forEach(c => {
+  S.chats.forEach(c=>{
+    const b=document.createElement("button");
+    b.textContent=c.title || "Nova conversa";
+    b.title=c.title || "Nova conversa";
+
+    b.onclick=()=>{
+      S.id=c.id;
+      draw();
+      $("#welcome").style.display=c.messages.length?"none":"block";
+      view("chat");
+    };
+
+    $("#history").append(b);
+  });
+}
     const b = document.createElement("button");
     b.textContent = c.title;
     b.className = c.id === S.id ? "history-active" : "";
@@ -835,3 +848,23 @@ if (!S.chats.length) {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
+// LIMPAR TODO O HISTÓRICO
+
+$("#clearHistory").onclick=()=>{
+
+  if(!confirm("Tens a certeza de que queres apagar todas as conversas? Esta ação não pode ser desfeita.")){
+    return;
+  }
+
+  S.chats=[];
+  S.id=null;
+
+  localStorage.removeItem("nx_chats");
+
+  save();
+  draw();
+
+  $("#welcome").style.display="block";
+  $("#prompt").value="";
+
+};
