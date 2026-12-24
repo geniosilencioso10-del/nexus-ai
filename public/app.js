@@ -18,11 +18,8 @@ const S = {
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
   })[c]);
 }
 
@@ -57,7 +54,6 @@ function markdown(text) {
 
   function flushParagraph() {
     if (!paragraph.length) return;
-
     html += `<p>${paragraph.map(inlineMarkdown).join("<br>")}</p>`;
     paragraph = [];
   }
@@ -106,7 +102,6 @@ function markdown(text) {
             </div>
             <pre><code>${esc(codeLines.join("\n"))}</code></pre>
           </div>`;
-
         code = false;
       }
 
@@ -128,7 +123,6 @@ function markdown(text) {
     if (line.trim().startsWith(">")) {
       flushParagraph();
       flushList();
-
       quote.push(line.replace(/^\s*>\s?/, ""));
       continue;
     } else {
@@ -142,7 +136,6 @@ function markdown(text) {
       flushList();
 
       const level = heading[1].length;
-
       html += `<h${level}>${inlineMarkdown(heading[2])}</h${level}>`;
       continue;
     }
@@ -150,7 +143,6 @@ function markdown(text) {
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
       flushParagraph();
       flushList();
-
       html += "<hr>";
       continue;
     }
@@ -187,7 +179,6 @@ function markdown(text) {
         row.trim().replace(/^\||\|$/g, "").split("|").map(x => x.trim());
 
       const headers = parseRow(line);
-
       i++;
 
       html += "<div class='nx-table-wrap'><table><thead><tr>";
@@ -238,7 +229,7 @@ function markdown(text) {
 }
 
 /* =========================
-   CONVERSAS
+   CONVERSAS E HISTÓRICO
 ========================= */
 
 function save() {
@@ -263,26 +254,30 @@ function newChat() {
   save();
   draw();
 
-  const welcome = $("#welcome");
-
-  if (welcome) welcome.style.display = "block";
+  if ($("#welcome")) {
+    $("#welcome").style.display = "block";
+  }
 
   view("chat");
 }
 
-/* =========================
-   HISTÓRICO COMPLETO
-========================= */
-
 function drawHistory() {
   const history = $("#history");
-
   if (!history) return;
 
   history.innerHTML = "";
 
-  // Mostrar todas as conversas, sem limite de 20
+  // Botão de limpar histórico
+  const clearBtn = document.createElement("button");
 
+  clearBtn.type = "button";
+  clearBtn.className = "nx-clear-history";
+  clearBtn.textContent = "🗑 Limpar histórico";
+  clearBtn.onclick = clearHistory;
+
+  history.append(clearBtn);
+
+  // Mostrar todas as conversas
   S.chats.forEach(c => {
     const b = document.createElement("button");
 
@@ -297,10 +292,8 @@ function drawHistory() {
 
       draw();
 
-      const welcome = $("#welcome");
-
-      if (welcome) {
-        welcome.style.display =
+      if ($("#welcome")) {
+        $("#welcome").style.display =
           c.messages.length ? "none" : "block";
       }
 
@@ -312,49 +305,74 @@ function drawHistory() {
 }
 
 /* =========================
+   LIMPAR HISTÓRICO
+========================= */
+
+function clearHistory() {
+  if (S.busy) {
+    alert("Espera a resposta atual terminar antes de limpar o histórico.");
+    return;
+  }
+
+  if (!S.chats.length) {
+    alert("O histórico já está vazio.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Tens a certeza de que desejas apagar todas as conversas? Esta ação não pode ser desfeita."
+  );
+
+  if (!confirmed) return;
+
+  S.chats = [];
+  S.id = null;
+
+  localStorage.removeItem("nx_chats");
+
+  newChat();
+
+  drawHistory();
+
+  alert("Histórico limpo com sucesso!");
+}
+
+/* =========================
    DESENHAR MENSAGENS
 ========================= */
 
 function draw() {
   const el = $("#messages");
-
   if (!el) return;
 
   el.innerHTML = "";
 
   (chat()?.messages || []).forEach(m => {
     const row = document.createElement("div");
-
     row.className = "msg " + m.role;
 
     const bubble = document.createElement("div");
-
     bubble.className = "bubble";
 
     if (m.role === "assistant") {
       bubble.innerHTML = markdown(m.content);
     } else {
       const content = document.createElement("div");
-
       content.className = "user-content";
       content.textContent = m.content || "";
-
       bubble.append(content);
     }
 
     if (m.image) {
       const img = document.createElement("img");
-
       img.src = m.image;
       img.alt = "Imagem anexada";
       img.className = "message-image";
-
       bubble.append(img);
     }
 
     if (m.role === "assistant") {
       const mark = document.createElement("div");
-
       mark.className = "mark";
       mark.textContent = "N";
 
@@ -362,18 +380,15 @@ function draw() {
 
       if (m.content && !m.pending) {
         const actions = document.createElement("div");
-
         actions.className = "nx-message-actions";
 
         const copy = document.createElement("button");
-
         copy.textContent = "Copiar resposta";
 
         copy.onclick = () =>
           navigator.clipboard.writeText(m.content)
             .then(() => {
               copy.textContent = "Copiado!";
-
               setTimeout(() => {
                 copy.textContent = "Copiar resposta";
               }, 1500);
@@ -389,8 +404,6 @@ function draw() {
 
     el.append(row);
   });
-
-  // Copiar código
 
   el.querySelectorAll(".nx-copy-code").forEach(button => {
     button.onclick = () => {
@@ -412,14 +425,9 @@ function draw() {
 
 function add(role, content, image) {
   const c = chat();
-
   if (!c) return;
 
-  c.messages.push({
-    role,
-    content,
-    image
-  });
+  c.messages.push({ role, content, image });
 
   if (c.messages.length === 1) {
     c.title = (content || "Imagem").slice(0, 36);
@@ -446,10 +454,8 @@ function view(v) {
     b.classList.toggle("active", b.dataset.view === v);
   });
 
-  const heading = $("#heading");
-
-  if (heading) {
-    heading.textContent = ({
+  if ($("#heading")) {
+    $("#heading").textContent = ({
       chat: "Assistente",
       library: "Biblioteca",
       links: "Analisar links",
@@ -457,9 +463,9 @@ function view(v) {
     })[v] || "Nexus AI";
   }
 
-  const sidebar = $("#sidebar");
-
-  if (sidebar) sidebar.classList.remove("open");
+  if ($("#sidebar")) {
+    $("#sidebar").classList.remove("open");
+  }
 }
 
 document.querySelectorAll(".nav").forEach(b => {
@@ -490,7 +496,6 @@ async function send(extra = "") {
   if (S.busy) return;
 
   const input = $("#prompt");
-
   if (!input) return;
 
   const text = (input.value.trim() + " " + extra).trim();
@@ -500,15 +505,14 @@ async function send(extra = "") {
   if (!S.id) newChat();
 
   const f = S.file;
-
   S.file = null;
 
-  $("#attached").textContent = "";
+  if ($("#attached")) $("#attached").textContent = "";
 
   input.value = "";
   input.style.height = "auto";
 
-  $("#welcome").style.display = "none";
+  if ($("#welcome")) $("#welcome").style.display = "none";
 
   const content = text || "Analisa o anexo.";
 
@@ -519,8 +523,6 @@ async function send(extra = "") {
   }
 
   const c = chat();
-
-  if (!c) return;
 
   c.messages.push({
     role: "assistant",
@@ -538,18 +540,12 @@ async function send(extra = "") {
   try {
     const msgs = c.messages.slice(0, -1).map(m => ({
       role: m.role,
-
       content: m.role === "user" && m.image
         ? [
-            {
-              type: "text",
-              text: m.content
-            },
+            { type: "text", text: m.content },
             {
               type: "image_url",
-              image_url: {
-                url: m.image
-              }
+              image_url: { url: m.image }
             }
           ]
         : m.content
@@ -562,11 +558,7 @@ async function send(extra = "") {
 
     const response = await fetch("/api/chat", {
       method: "POST",
-
-      headers: {
-        "Content-Type": "application/json"
-      },
-
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         messages: msgs,
         memory: S.memory,
@@ -577,10 +569,7 @@ async function send(extra = "") {
     const data = await response.json();
 
     if (!response.ok) {
-      throw Error(
-        data.error ||
-        "A Nexus AI não conseguiu responder."
-      );
+      throw Error(data.error || "A Nexus AI não conseguiu responder.");
     }
 
     c.messages.pop();
@@ -623,7 +612,6 @@ if ($("#prompt")) {
 
   $("#prompt").oninput = e => {
     e.target.style.height = "auto";
-
     e.target.style.height =
       Math.min(150, e.target.scrollHeight) + "px";
   };
@@ -640,12 +628,10 @@ if ($("#fileBtn")) {
 if ($("#fileInput")) {
   $("#fileInput").onchange = e => {
     const file = e.target.files[0];
-
     if (!file) return;
 
     if (file.size > 8 * 1024 * 1024) {
       alert("Máximo 8 MB para anexos.");
-
       e.target.value = "";
       return;
     }
@@ -659,8 +645,7 @@ if ($("#fileInput")) {
         name: file.name
       };
 
-      $("#attached").textContent =
-        "Anexo pronto: " + file.name;
+      $("#attached").textContent = "Anexo pronto: " + file.name;
 
       if (S.file.kind === "doc") {
         importDoc(file, true);
@@ -673,7 +658,6 @@ if ($("#fileInput")) {
 
 async function importDoc(file, fromChat = false) {
   const fd = new FormData();
-
   fd.append("file", file);
 
   try {
@@ -688,13 +672,9 @@ async function importDoc(file, fromChat = false) {
       throw Error(d.error || "Falha ao importar documento.");
     }
 
-    const item = {
-      name: d.name,
-      text: d.text
-    };
+    const item = { name: d.name, text: d.text };
 
     S.docs = S.docs.filter(x => x.name !== item.name);
-
     S.docs.push(item);
 
     localStorage.setItem("nx_docs", JSON.stringify(S.docs));
@@ -703,7 +683,6 @@ async function importDoc(file, fromChat = false) {
 
     if (fromChat) {
       S.file = null;
-
       $("#attached").textContent =
         "Documento adicionado à Biblioteca: " + d.name;
     }
@@ -716,14 +695,12 @@ async function importDoc(file, fromChat = false) {
 if ($("#addDoc")) {
   $("#addDoc").onclick = () => {
     const f = $("#docInput").files[0];
-
     if (f) importDoc(f);
   };
 }
 
 function renderDocs() {
   const docs = $("#docs");
-
   if (!docs) return;
 
   docs.innerHTML = "";
@@ -735,35 +712,26 @@ function renderDocs() {
 
   S.docs.forEach((d, i) => {
     const item = document.createElement("div");
-
     item.className = "nx-document";
 
     const name = document.createElement("span");
-
     name.textContent = "▤ " + d.name;
 
     const info = document.createElement("small");
-
     info.textContent =
       ` · ${d.text.length.toLocaleString()} caracteres`;
 
     const remove = document.createElement("button");
-
     remove.textContent = "Remover";
 
     remove.onclick = () => {
       S.docs.splice(i, 1);
 
-      localStorage.setItem(
-        "nx_docs",
-        JSON.stringify(S.docs)
-      );
-
+      localStorage.setItem("nx_docs", JSON.stringify(S.docs));
       renderDocs();
     };
 
     item.append(name, info, remove);
-
     docs.append(item);
   });
 }
@@ -779,9 +747,7 @@ if ($("#memory")) {
 if ($("#saveMemory")) {
   $("#saveMemory").onclick = () => {
     S.memory = $("#memory").value;
-
     localStorage.setItem("nx_memory", S.memory);
-
     alert("Memória guardada neste dispositivo.");
   };
 }
@@ -795,20 +761,13 @@ renderDocs();
 if ($("#readLink")) {
   $("#readLink").onclick = async () => {
     const out = $("#linkOutput");
-
     out.textContent = "A analisar página…";
 
     try {
       const r = await fetch("/api/analyze-link", {
         method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-          url: $("#url").value
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: $("#url").value })
       });
 
       const d = await r.json();
@@ -846,20 +805,13 @@ ${d.text}`;
 if ($("#searchWeb")) {
   $("#searchWeb").onclick = async () => {
     const out = $("#searchOutput");
-
     out.textContent = "A pesquisar…";
 
     try {
       const r = await fetch("/api/search", {
         method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-          query: $("#query").value
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: $("#query").value })
       });
 
       const d = await r.json();
@@ -887,7 +839,6 @@ if ($("#searchWeb")) {
 if ($("#generate")) {
   $("#generate").onclick = async () => {
     const out = $("#imageOutput");
-
     out.textContent = "A Nexus AI está a criar a imagem…";
 
     try {
@@ -899,22 +850,14 @@ if ($("#generate")) {
 
       const r = await fetch("/api/image", {
         method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-          prompt
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
       });
 
       const d = await r.json();
 
       if (!r.ok) {
-        throw Error(
-          d.error || "A Nexus AI não conseguiu criar a imagem."
-        );
+        throw Error(d.error || "A Nexus AI não conseguiu criar a imagem.");
       }
 
       if (!d.url) {
@@ -924,33 +867,23 @@ if ($("#generate")) {
       out.innerHTML = "";
 
       const img = document.createElement("img");
-
       img.src = d.url;
       img.alt = "Imagem criada pela Nexus AI";
-
       img.style.width = "100%";
       img.style.height = "auto";
       img.style.borderRadius = "14px";
       img.style.marginTop = "15px";
 
       const link = document.createElement("a");
-
       link.href = d.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = "Abrir imagem";
 
-      link.style.display = "block";
-      link.style.marginTop = "12px";
-
       const download = document.createElement("a");
-
       download.href = d.url;
       download.download = "nexus-ai-imagem.png";
       download.textContent = "Guardar imagem";
-
-      download.style.display = "block";
-      download.style.marginTop = "10px";
 
       out.append(img, link, download);
 
@@ -966,10 +899,7 @@ if ($("#generate")) {
 
 if ($("#voice")) {
   $("#voice").onclick = async () => {
-    if (
-      !navigator.mediaDevices?.getUserMedia ||
-      !window.MediaRecorder
-    ) {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       alert("Gravação não suportada neste navegador.");
       return;
     }
@@ -981,12 +911,9 @@ if ($("#voice")) {
 
     try {
       const stream =
-        await navigator.mediaDevices.getUserMedia({
-          audio: true
-        });
+        await navigator.mediaDevices.getUserMedia({ audio: true });
 
       const chunks = [];
-
       const rec = new MediaRecorder(stream);
 
       S.recorder = rec;
@@ -997,16 +924,13 @@ if ($("#voice")) {
         stream.getTracks().forEach(t => t.stop());
 
         S.recorder = null;
-
         $("#voice").textContent = "🎙";
 
         const fd = new FormData();
 
         fd.append(
           "audio",
-          new Blob(chunks, {
-            type: rec.mimeType
-          }),
+          new Blob(chunks, { type: rec.mimeType }),
           "voice.webm"
         );
 
@@ -1031,7 +955,6 @@ if ($("#voice")) {
       };
 
       rec.start();
-
       $("#voice").textContent = "■";
 
       setTimeout(() => {
@@ -1039,9 +962,7 @@ if ($("#voice")) {
       }, 60000);
 
     } catch (e) {
-      alert(
-        "Não foi possível aceder ao microfone: " + e.message
-      );
+      alert("Não foi possível aceder ao microfone: " + e.message);
     }
   };
 }
@@ -1053,12 +974,9 @@ if ($("#voice")) {
 fetch("/api/health")
   .then(r => r.json())
   .then(d => {
-    const status = $("#status");
-
-    if (status) {
-      status.textContent = d.providers?.length
-        ? "Nexus AI ativa"
-        : d.features?.chat
+    if ($("#status")) {
+      $("#status").textContent =
+        d.features?.chat
           ? "Nexus AI ativa"
           : "Servidor sem IA configurada";
     }
@@ -1066,10 +984,7 @@ fetch("/api/health")
     const indicator = $(".sidebar-foot i");
 
     if (indicator) {
-      indicator.classList.toggle(
-        "ok",
-        !!d.features?.chat
-      );
+      indicator.classList.toggle("ok", !!d.features?.chat);
     }
   })
   .catch(() => {
@@ -1084,7 +999,6 @@ fetch("/api/health")
 
 if (!S.chats.length) {
   newChat();
-
 } else {
   S.id = S.chats[0].id;
 
@@ -1097,13 +1011,8 @@ if (!S.chats.length) {
   }
 }
 
-/* =========================
-   HISTÓRICO: ATUALIZAÇÃO
-========================= */
-
 drawHistory();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js")
-    .catch(() => {});
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
