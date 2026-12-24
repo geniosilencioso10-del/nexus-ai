@@ -1266,3 +1266,72 @@ select {
     animation-duration: .01ms !important;
   }
 }
+/* HISTÓRICO — ORGANIZAÇÃO E SCROLL */
+
+.sidebar {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.history-header .navlabel {
+  margin: 0 0 0 8px;
+}
+
+.clear-history {
+  border: 0;
+  background: transparent;
+  color: #8997aa;
+  font-size: 10px;
+  padding: 7px;
+  cursor: pointer;
+  border-radius: 7px;
+}
+
+.clear-history:hover {
+  background: #263348;
+  color: #ff9292;
+}
+
+.history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-content: flex-start;
+  gap: 5px;
+  padding: 5px 3px 15px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #465875 transparent;
+}
+
+.history button {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.history::-webkit-scrollbar {
+  width: 5px;
+}
+
+.history::-webkit-scrollbar-thumb {
+  background: #465875;
+  border-radius: 10px;
+}
